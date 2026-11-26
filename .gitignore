@@ -92,3 +92,7 @@ Assets/Models/Blender/OverdriveTracks.blend1.meta
 /PartydriveMobileRemote/public/cars
 PartydriveMobileRemote/public/image-manifest.js
 /.vscode
+
+# launcher runtime artifacts
+server-log.txt
+server-log.txt.err
