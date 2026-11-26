@@ -55,7 +55,7 @@ function newCar(id) {
     id, colorIdx, colored: false,
     name: "Car", model: 0,
     speedMMPS: 0, offsetMM: 0, charging: false, onTrack: false,
-    batteryStatus: 0, hasPFeatures: false,
+    batteryStatus: 0, batteryMillivolts: 0, hasPFeatures: false,
     trackIndex: null, trust: 0, frac: 0,
     role: "ai",
   };
@@ -178,6 +178,7 @@ function mergeCars(list) {
     rec.charging = !!c.charging;
     rec.onTrack = !!c.onTrack;
     rec.batteryStatus = c.batteryStatus | 0;
+    rec.batteryMillivolts = c.batteryMillivolts | 0;
     rec.hasPFeatures = !!c.hasPFeatures;
     if (!rec.colored) {
       rec.colored = true;
@@ -472,6 +473,10 @@ function pills(c) {
   else h += `<span class="pill">off track</span>`;
   if (c.batteryStatus === 1) h += `<span class="pill full">full</span>`;
   else if (c.batteryStatus === -1) h += `<span class="pill low">LOW</span>`;
+  if (c.batteryMillivolts > 0) {  // live reading (msg 27, 10s poll)
+    const cls = c.batteryMillivolts < 3500 ? "low" : (c.batteryMillivolts >= 4100 ? "full" : "");
+    h += `<span class="pill ${cls}">${(c.batteryMillivolts / 1000).toFixed(2)} V</span>`;
+  }
   if (c.trackIndex === null && c.trust === -1) h += `<span class="pill low">lost</span>`;
   return h;
 }
@@ -585,7 +590,7 @@ function viewRace() {
       <span class="dot" style="background:${col.ui};width:12px;height:12px"></span>
       <b>${esc(r.name)}</b>
       ${r.finished ? (r.lost ? "⚠ DNF" : "🏁") : `<span class="lap">lap ${Math.min(r.laps + 1, S.race.laps)}/${S.race.laps}</span>`}
-      <span class="lap">${c ? c.speedMMPS : 0} mm/s</span>
+      <span class="lap">${c ? c.speedMMPS : 0} mm/s${c && c.batteryMillivolts > 0 ? " · " + (c.batteryMillivolts / 1000).toFixed(1) + "V" : ""}</span>
       ${S.race.battle && r.hits ? `<span class="pill low">${r.hits} hits</span>` : ""}
     </div>`;
   });

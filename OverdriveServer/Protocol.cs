@@ -255,6 +255,15 @@ namespace OverdriveBLEProtocol
         }
     }
     public static class Parser{
+        // Ported from our Rust client: some Overdrive-generation firmware
+        // reports offset-from-road-center floats scaled x10^4 (observed
+        // 654330.0 for a true 65.433mm; other cars send plain millimetres).
+        // The physical track half-width is ~68mm, so anything beyond 200mm
+        // is unambiguous. Normalised here so every consumer (tracking, lane
+        // commands, clients) sees true millimetres.
+        static float NormalizeOffsetMM(float offset){
+            return Math.Abs(offset) > 200f ? offset / 10000f : offset;
+        }
         public static Structures.SpeedUpdate RECV_SpeedUpdate(byte[] message){
             Structures.SpeedUpdate speedUpdate = new Structures.SpeedUpdate();
             speedUpdate.desiredSpeedMMPS = (short)(message[2] | (message[3] << 8));
@@ -264,7 +273,7 @@ namespace OverdriveBLEProtocol
         }
         public static Structures.OffsetUpdate RECV_OffsetUpdate(byte[] message){
             Structures.OffsetUpdate offsetUpdate = new Structures.OffsetUpdate();
-            offsetUpdate.offsetFromCenterMM = BitConverter.ToSingle(message, 2);
+            offsetUpdate.offsetFromCenterMM = NormalizeOffsetMM(BitConverter.ToSingle(message, 2));
             offsetUpdate.laneChangeID = message[6];
             return offsetUpdate;
         }
@@ -293,7 +302,7 @@ namespace OverdriveBLEProtocol
             Structures.PositionUpdate positionUpdate = new Structures.PositionUpdate();
             positionUpdate.locationID = message[2];
             positionUpdate.segmentID = message[3];
-            positionUpdate.offset = BitConverter.ToSingle(message, 4);
+            positionUpdate.offset = NormalizeOffsetMM(BitConverter.ToSingle(message, 4));
             positionUpdate.speedMMPS = (short)(message[8] | (message[9] << 8));
             positionUpdate.parsingFlags = message[10];
             positionUpdate.lastRecvdLaneChangeCmdID = message[11];
@@ -306,7 +315,7 @@ namespace OverdriveBLEProtocol
             Structures.TransitionUpdate locationUpdate = new Structures.TransitionUpdate();
             locationUpdate.currentSegmentIdx = message[2];
             locationUpdate.previousSegmentIdx = message[3];
-            locationUpdate.offset = BitConverter.ToSingle(message, 4);
+            locationUpdate.offset = NormalizeOffsetMM(BitConverter.ToSingle(message, 4));
             locationUpdate.lastRecvdLaneChangeCmdID = message[8];
             locationUpdate.lastExecutedLaneChangeCmdID = message[9];
             locationUpdate.lastDesiredLaneChangeSpeedMMPS = (ushort)(message[10] | (message[11] << 8));
@@ -321,7 +330,7 @@ namespace OverdriveBLEProtocol
         public static Structures.IntersectionPositionUpdate RECV_IntersectionPositionUpdate(byte[] message){
             Structures.IntersectionPositionUpdate intersectionPositionUpdate = new Structures.IntersectionPositionUpdate();
             intersectionPositionUpdate.currRoadPieceIdx = message[2];
-            intersectionPositionUpdate.offset = BitConverter.ToSingle(message, 3);
+            intersectionPositionUpdate.offset = NormalizeOffsetMM(BitConverter.ToSingle(message, 3));
             intersectionPositionUpdate.intersectionCode = message[7];
             intersectionPositionUpdate.isExiting = message[8] != 0;
             intersectionPositionUpdate.mmSinceLastTransBar = (ushort)(message[9] | (message[10] << 8));

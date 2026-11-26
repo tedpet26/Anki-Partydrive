@@ -22,6 +22,7 @@ namespace OverdriveServer{
             public bool charging {get; set;} //Is On Charger (should take priority over onTrack)
             public bool onTrack {get; set;} //Is the car on the track (doesnt seem very useful) (Addendum: goated)
             public int batteryStatus {get; set;} //0 = normal, 1 = charged, -1 = low battery
+            public int batteryMillivolts {get; set;} //Live pack voltage in mV (0 = not read yet); decoded from msg 27, polled every 10s
             public bool hasPFeatures {get; set;} //Does the car have Partydrive features (newer firmware)
             /// REMOVE IN PARTYDRIVE
             public CarData(string name, string id, uint model){

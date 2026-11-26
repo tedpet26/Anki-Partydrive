@@ -33,10 +33,16 @@ from upstream if ever needed.
 
 # Running
 
+Requires the .NET 8 SDK (a portable one lives at `../.dotnet/dotnet.exe`
+next to this repo — no system install needed):
+
 ```
 cd OverdriveServer
-dotnet run
+../.dotnet/dotnet.exe build OverdriveServer.csproj
+../.dotnet/dotnet.exe bin/Debug/net8.0-windows10.0.22621.0/OverdriveServer.dll
 ```
+
+(or `dotnet run` if you have a system .NET 8 SDK on PATH.)
 
 Then open **http://localhost:7117** in a browser (Bluetooth must be on for the
 server; use the `-autoconnect` / `-tracking` server flags as desired, but do
@@ -78,6 +84,29 @@ server; use the `-autoconnect` / `-tracking` server flags as desired, but do
   are synthesized by the server as flat segment lists without shape data, so
   they render schematically. Modular Overdrive tracks (which this fork's
   author races on) render fully.
+
+# Fork additions over the upstream public server
+
+Ported from our (Rust) anki-drive-client, where each was discovered and
+battle-tested against real cars:
+
+- **Live battery readings (msg 27)** — upstream requested battery voltage but
+  discarded the response; only firmware charge *flags* were known. The server
+  now decodes millivolts (also from jump-boost messages), polls every
+  connected car every 10 s, exposes `batteryMillivolts` through `car_data`,
+  and the web client shows a live voltage pill per car
+  (< 3.5 V red, ≥ 4.1 V green — the worn-pack thresholds from our fleet).
+- **Windows connection keep-alive** — `UWPBluetoothProvider` now holds a
+  `GattSession.MaintainConnection` for the life of each connection. Without
+  it, Windows drops unpaired LE peripherals between GATT operations (the
+  "object has been closed" / cancelled-write failures we debugged for days
+  in the Rust client). Connects also retry 3× — first-attempt WinRT connects
+  are flaky with freshly-woken cars.
+- **Offset ×10⁴ normalisation** — some Overdrive-generation firmware reports
+  offset-from-road-center floats scaled by 10 000 (observed 654330.0 for a
+  true 65.433 mm; other cars send plain mm). Normalised once, in the message
+  parsers, so tracking, lane commands and clients all see true millimetres
+  (the web client's lane-hop targeting depends on this).
 
 # Credits
 

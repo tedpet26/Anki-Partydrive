@@ -319,6 +319,7 @@ namespace OverdriveServer.Bluetooth.UWP
     {
         private readonly BluetoothLEDevice _device;
         private readonly Dictionary<Guid, IBluetoothService> _serviceCache = new();
+        private GattSession? _maintainedSession;
         private bool _disposed;
 
         public UWPBluetoothGattServer(BluetoothLEDevice device)
@@ -366,24 +367,54 @@ namespace OverdriveServer.Bluetooth.UWP
 
         public async Task ConnectAsync()
         {
-            try
-            {
-                // In UWP, connection happens automatically when accessing services
-                // We can trigger it by getting services
-                var result = await _device.GetGattServicesAsync();
-                if (result.Status != GattCommunicationStatus.Success)
-                {
-                    throw new InvalidOperationException($"Failed to connect to device: {result.Status}");
+            // WinRT connects are flaky on the first attempt (especially for
+            // peripherals that just woke up / were on a charger) - retry a
+            // few times. Ported from our Rust client's connect loop.
+            Exception? last = null;
+            for(int attempt = 1; attempt <= 3; attempt++){
+                try{
+                    // In UWP, connection happens automatically when accessing services
+                    // We can trigger it by getting services
+                    var result = await _device.GetGattServicesAsync();
+                    if(result.Status == GattCommunicationStatus.Success){
+                        await MaintainConnectionAsync();
+                        return;
+                    }
+                    last = new InvalidOperationException($"Failed to connect to device: {result.Status}");
+                }catch(Exception ex){
+                    last = ex;
                 }
+                if(attempt < 3){ await Task.Delay(1000); }
             }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException($"Error connecting to device: {ex.Message}", ex);
+            throw last ?? new InvalidOperationException("Failed to connect to device");
+        }
+
+        /// <summary>
+        /// Without a GattSession with MaintainConnection, Windows drops unpaired
+        /// LE peripherals the moment no GATT operation is in flight (observed with
+        /// Anki cars as "object has been closed" and cancelled writes). Ported
+        /// from our Rust client's fix: hold a session open for the lifetime of
+        /// the connection so the link stays up between operations.
+        /// </summary>
+        async Task MaintainConnectionAsync()
+        {
+            if(_maintainedSession != null){ return; }
+            try{
+                _maintainedSession = await GattSession.FromDeviceIdAsync(_device.BluetoothDeviceId);
+                if(_maintainedSession != null){
+                    _maintainedSession.MaintainConnection = true;
+                }
+            }catch(Exception ex){
+                // Non-fatal: the link may still work, just less reliably.
+                System.Diagnostics.Debug.WriteLine($"GattSession unavailable for {_device.BluetoothAddress}: {ex.Message}");
             }
         }
 
         public void Disconnect()
         {
+            // Release the keep-alive session first, then the services.
+            _maintainedSession?.Dispose();
+            _maintainedSession = null;
             // UWP doesn't have explicit disconnect, we dispose the services
             foreach (var service in _serviceCache.Values)
             {

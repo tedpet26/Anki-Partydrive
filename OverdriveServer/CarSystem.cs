@@ -122,6 +122,15 @@ namespace OverdriveServer {
             }
             Console.WriteLine($"BLE: droppped {cars.Count} cars");
         }
+        public async Task PollBatteries(){
+            //Periodic battery poll (10s cadence, driven from Program.Main) -
+            //ported from our Rust client's battery bench. WriteToCarAsync
+            //swallows per-car errors and respects transmitLocked, so this is
+            //safe for every car state.
+            foreach(Car car in cars.Values){
+                await car.RequestCarBattery();
+            }
+        }
         public async Task<bool> ConnectToCarAsync(IBluetoothDevice carDevice, uint model){
             try{
                 if(carDevice == null || string.IsNullOrEmpty(carDevice.Id)){
@@ -355,6 +364,9 @@ namespace OverdriveServer {
         }
         public async Task RequestCarBattery(){
             await WriteToCarAsync(Formatter.SEND_BatteryVoltageRequest(), true);
+        }
+        public void UpdateBatteryVoltage(ushort millivolts){
+            data.batteryMillivolts = millivolts;
         }
 #region Disconnection
         public async Task RequestCarDisconnect(){

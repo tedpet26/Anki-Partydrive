@@ -67,9 +67,8 @@ namespace OverdriveServer {
                 //Program.Log($"[25] Version response: {version} for {car.name}");
                 car.SetCarSoftwareVersion(version); 
             } else if(id == (int)MSG.RECV_BATTERY_VOLTAGE){ //27 battery response
-                //int battery = content[2];
-                //Program.Log($"[27] Battery response: {battery} / {maxBattery}");
-                //Program.UtilLog($"27:{car.id}:{battery}");
+                ushort millivolts = Parser.RECV_BatteryVoltageResponse(content); //uint16 little-endian, see Parser
+                car.UpdateBatteryVoltage(millivolts); //exposed to clients via CarData.batteryMillivolts
             } else if(id == (int)MSG.RECV_TR_POSITION_UPDATE){ //39 where is car
                 OnPosition(Parser.RECV_PositionUpdate(content), car); //moved to dedicated function bc its complex
             } else if(id == (int)MSG.RECV_TR_TRANSITION_UPDATE){ //41 car moved between track pieces
@@ -89,8 +88,8 @@ namespace OverdriveServer {
             } else if(id == (int)MSG.RECV_TR_CAR_DELOCALIZED){ //43 Off track
                 OnDelocalized(car); //moved to dedicated function for reuse
             } else if(id == (int)MSG.RECV_OFFSET_FROM_ROAD_CENTER_UPDATE){ //45 Track center updated
-                float offset = BitConverter.ToSingle(content, 2); //get the offset from the content
-                car.data.offsetMM = offset; //set the offset
+                Structures.OffsetUpdate u = Parser.RECV_OffsetUpdate(content); //includes the x10^4 offset normalisation
+                car.data.offsetMM = u.offsetFromCenterMM; //set the offset
             } else if(id == (int)MSG.RECV_SPEED_UPDATE){ //54 car speed changed
                 Structures.SpeedUpdate speed = Parser.RECV_SpeedUpdate(content);
                 speed.desiredSpeedMMPS = (short)car.GetUnbalancedSpeed(speed.desiredSpeedMMPS); //apply speed balancing
@@ -115,6 +114,8 @@ namespace OverdriveServer {
             } else if(id == (int)MSG.RECV_TR_DELOC_AUTO_RECOVERY_SUCCESS){ //68 car auto recovery success
                 car.data.onTrack = true; //set the car to on track
             }else if(id == (int)MSG.RECV_TR_JUMP_PIECE_BOOST){ //75 car jumped
+                Structures.JumpPieceBoost boost = Parser.RECV_JumpPieceBoost(content); //carries a free battery reading
+                if(boost.batteryMillivolts > 0){ car.UpdateBatteryVoltage((ushort)boost.batteryMillivolts); }
                 Program.UtilLog($"{MSG_CAR_JUMPED}:{car.id}");
                 CarEventJumpCall?.Invoke(car.id);
             } else if(id == (int)MSG.RECV_TR_COLLISION_DETECTED){ //77 Collision Detected

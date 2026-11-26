@@ -44,6 +44,15 @@ namespace OverdriveServer {
             webInterface.Start(); //Start the web interface
             await bluetoothInterface.InitaliseBletooth(); //Start the bluetooth subsystem
 
+            //Periodic battery poll (ported from our Rust client): request live
+            //millivolts from every connected car every 10 seconds.
+            _ = Task.Run(async () => {
+                while(true){
+                    await Task.Delay(10000);
+                    try{ await carSystem.PollBatteries(); }catch{ }
+                }
+            });
+
             Console.CancelKeyPress += async (s, e) => {
                 e.Cancel = true;
                 await CleanupAndQuit();
