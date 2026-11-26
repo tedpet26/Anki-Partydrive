@@ -98,6 +98,19 @@ server; use the `-autoconnect` / `-tracking` server flags as desired, but do
 Ported from our (Rust) anki-drive-client, where each was discovered and
 battle-tested against real cars:
 
+- **The inbound WebSocket API actually works now.** The public server's
+  `WebsocketManager` deserialized client messages case-sensitively
+  (`EventType`) while broadcasting camelCase (`eventType`) — so *every*
+  inbound command (connect, drive, lights, scan, lineup…) was silently
+  dropped: the garage/panel UIs looked alive but the server never ran
+  anything. Deserialization now uses the same case-insensitive options as
+  the outbound path, and the whole API is verified live.
+- **WebSocket transport replaced**: Fleck 1.2.0 failed at the frame layer on
+  modern .NET (handshakes completed but no frames ever flowed, browser
+  connections died with "forcibly closed"). The manager is now ASP.NET Core
+  WebSockets on the already-referenced shared framework (same port 7118,
+  same wire protocol), with per-connection send serialization the old code
+  lacked.
 - **Live battery readings (msg 27)** — upstream requested battery voltage but
   discarded the response; only firmware charge *flags* were known. The server
   now decodes millivolts (also from jump-boost messages), polls every
