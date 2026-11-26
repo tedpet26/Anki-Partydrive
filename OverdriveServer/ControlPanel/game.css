@@ -1,0 +1,154 @@
+/* Overdrive 2D web client — original-app-style dark racing theme */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0b0e14;
+  --card: #151a24;
+  --card2: #1b2130;
+  --line: #2a3245;
+  --text: #e8ecf4;
+  --dim: #8a93a8;
+  --accent: #ff3b30;
+  --accent2: #ff9500;
+  --good: #54e08a;
+}
+
+html, body { height: 100%; }
+body {
+  background: radial-gradient(1200px 700px at 70% -10%, #18203a 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- header ---------- */
+header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11,14,20,.85);
+}
+.logo { font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+.logo span { color: var(--accent); }
+.chip {
+  font-size: 12px; padding: 4px 12px; border-radius: 999px;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text);
+}
+.chip.ok { color: var(--good); border-color: var(--good); }
+.chip.warn { color: var(--accent2); border-color: var(--accent2); }
+.chip.dim { color: var(--dim); }
+.ws { width: 12px; height: 12px; border-radius: 50%; margin-left: auto; }
+.ws.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.ws.off { background: #555; box-shadow: 0 0 0 0; }
+
+/* ---------- layout ---------- */
+main { flex: 1; display: flex; min-height: 0; padding: 12px; gap: 12px; }
+
+.map-card {
+  flex: 1; position: relative; min-width: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  overflow: hidden;
+}
+#map { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mapMsg {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--dim); font-size: 15px; text-align: center; padding: 30px;
+  pointer-events: none;
+}
+
+#side {
+  width: 340px; flex: none; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: thin;
+}
+
+/* ---------- panels ---------- */
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px;
+}
+.panel h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+.panel h3 { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin: 12px 0 6px; }
+
+button {
+  font: inherit; cursor: pointer; color: var(--text);
+  background: var(--card2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 14px; transition: all .15s;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .35; cursor: default; }
+button.primary {
+  background: linear-gradient(180deg, #ff4a3d, var(--accent));
+  border-color: var(--accent); font-weight: 700; letter-spacing: .5px;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.1); }
+button.mini { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+button.sel { border-color: var(--accent2); background: #2b2413; color: var(--accent2); font-weight: 700; }
+
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.hint { color: var(--dim); font-size: 12px; margin-top: 8px; line-height: 1.5; }
+
+/* ---------- car cards ---------- */
+.car-card {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 9px 10px; margin-bottom: 7px;
+}
+.car-card.off { opacity: .55; }
+.dot {
+  width: 16px; height: 16px; border-radius: 50%; flex: none;
+  border: 2px solid rgba(255,255,255,.75); cursor: pointer;
+  box-shadow: 0 0 8px rgba(0,0,0,.4);
+}
+.car-info { flex: 1; min-width: 0; }
+.car-info b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-info .sub { color: var(--dim); font-size: 11px; }
+.pills { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+.pill { font-size: 10px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.pill.track { color: var(--good); border-color: var(--good); }
+.pill.charging { color: var(--accent2); border-color: var(--accent2); }
+.pill.low { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.pill.full { color: var(--good); }
+.speedbox { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); }
+.speedbox button { padding: 2px 8px; font-size: 13px; }
+
+/* ---------- role / setup ---------- */
+.rolebtns { display: flex; gap: 4px; }
+.setup-laps { display: flex; gap: 6px; margin: 6px 0; }
+label.toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 10px 0; color: var(--text); }
+
+/* ---------- race standings ---------- */
+.standrow {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px;
+  font-size: 13px;
+}
+.standrow .pos { width: 20px; color: var(--dim); font-weight: 700; }
+.standrow .lap { margin-left: auto; color: var(--dim); font-size: 12px; }
+.standrow.me { border-color: var(--accent2); }
+.standrow.fin { border-color: var(--good); }
+.controls-hint { color: var(--dim); font-size: 11.5px; line-height: 1.7; margin-top: 10px; }
+kbd {
+  background: var(--card2); border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 5px; padding: 0 5px; font-size: 11px;
+}
+.bigbtn { width: 100%; padding: 12px; font-size: 15px; margin-top: 10px; }
+.backrow { display: flex; gap: 8px; margin-top: 8px; }
+.backrow button { flex: 1; }
+
+/* ---------- results ---------- */
+.trophy { font-size: 34px; text-align: center; margin: 6px 0 12px; }
+.result-line { display: flex; align-items: center; gap: 8px; padding: 7px 8px; font-size: 14px; }
+.result-line .t { margin-left: auto; color: var(--dim); font-size: 12px; }
+
+/* ---------- console ---------- */
+#consoleBar {
+  border-top: 1px solid var(--line); background: rgba(11,14,20,.92);
+  padding: 5px 16px; font: 11.5px/1.7 Consolas, monospace; color: var(--dim);
+  height: 66px; overflow: hidden; cursor: pointer; flex: none;
+}
+#consoleBar.expanded { height: 220px; overflow-y: auto; }
+#consoleBar .hl { color: var(--accent2); }
+#consoleBar .err { color: var(--accent); }

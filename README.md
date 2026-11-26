@@ -1,90 +1,107 @@
-# Anki-Partydrive
-<img src= "https://github.com/MasterAirscrachDev/Anki-Partydrive/blob/main/Assets/Textures/Logo.png?raw=true" alt="Logo" width="200" height="200">  
+# Anki-Partydrive (fork: 2D web client)
 
 Its Anki Overdrive, but open source.
 
-The project is creating an open source server to use Anki Overdrive cars with a custom game client. The server is written in C# and uses the InTheHand.BluetoothLE library to connect to the cars. The game client is written in Unity and uses the server to control the cars.
+This is a fork of [MasterAirscrachDev/Anki-Partydrive](https://github.com/MasterAirscrachDev/Anki-Partydrive)
+in which the **Unity game client has been replaced by a lightweight 2D web client** —
+a browser-based, original-app-style track map with garage, scanning, races
+against AI and battle mode. No Unity, no build step for the client: the page
+is served by the server itself.
 
-[Overdrive Server (This Project, outdated source)](https://github.com/MasterAirscrachDev/Anki-Partydrive/tree/main/OverdriveServer#overdrive-server-documentation)  
-[Overdrive BluetoothLE Protocol](https://github.com/MasterAirscrachDev/Anki-Partydrive/blob/main/OverdriveServer/Overdrive%20BLE.md#anki-overdrive-bluetooth-api)  
-[Overdrive Car Documentation](https://github.com/MasterAirscrachDev/Anki-Partydrive/blob/main/OverdriveServer/Overdrive%20Cars.md#overdrive-car-hardware)  
+Original project, protocol reverse engineering, server and docs: all credit to
+**MasterAirscrachDev** and contributors (see *Credits* below and upstream).
 
-# What this is
-Anki Partydrive is actually two projects:
-- **Overdrive Server**: A c# application that connects to the cars and exposes a simple API Websocket server to communicate with external clients. The server is responsible for connecting to the cars, reading their state, and controlling them.
+# Architecture
 
-- **Replay Studios Partydrive**: A Unity game client that connects to the server and shows a 3D representation of the cars and the track. The game client is responsible for directing the cars and showing the track.
+- **Overdrive Server** (`OverdriveServer/`, C#/.NET 8): connects to the cars
+  over BLE, tracks them on a scanned map, and exposes
+  - an HTTP static server on **http://localhost:7117** (the web client), and
+  - a WebSocket API on **ws://localhost:7118** (message vocabulary:
+    `OverdriveServer/NetDefinitions.cs`).
+- **2D web client** (`OverdriveServer/ControlPanel/index.html` +
+  `game.js`/`game.css`, no dependencies): garage → track scan → race setup →
+  race vs AI → results, with a live top-down track map and car dots, styled
+  after the original Overdrive app.
+- **Diagnostics panel** (`ControlPanel/panel.html`, the upstream ControlPanel):
+  the original raw server console — kept for debugging.
+- **PartydriveMobileRemote** (`PartydriveMobileRemote/`, Node): phone remote
+  (unchanged upstream code).
 
-# What this is not
-This is not a remake of the Anki Overdrive app, I am not making a campaign or upgradable weapons.
+The Unity client (Assets/, Packages/, ProjectSettings/, its generated
+csproj/slnx) was removed in this fork; it is recoverable from git history or
+from upstream if ever needed.
 
-# Support the project
-Airscrach here, i've been working with Anki Overdrive for over 3 years now reverse engineering the cars and app. I love Anki Overdrive and I want to see it continue to exist in a better state than it has been for a while now.  
-I am doing this project in my free time and I am not getting paid for it, so if you want to support the project then please consider donating to me on [Ko-fi](https://ko-fi.com/masterairscrachdev) Every little bit helps and it allows me to keep working on the project and improving it.
+# Running
 
-# Contributors:
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://chaostree.xyz"><img src="https://chaostree.xyz/CDN/Images/Partydrive/airscrach_icon.png" width="80" alt="MasterAirscrach"><br><b>MasterAirscrach</b></a><br>
-      Created Overdrive Server and Replay Studios Partydrive
-    </td>
-    <td align="center">
-      <a href="https://toastito.co.uk"><img src="https://chaostree.xyz/CDN/Images/Partydrive/toastito_icon.png" width="80" alt="Toastito"><br><b>Toastito</b></a><br>
-      Style design, all icon and key art
-    </td>
-    <td align="center">
-      <a href="https://amymc.dev"><img src="https://chaostree.xyz/CDN/Images/Partydrive/amy_icon.png" width="80" alt="Amy"><br><b>Amy (hamsteronpotato)</b></a><br>
-      MacOS port and testing
-    </td>
-  </tr>
-</table>
+```
+cd OverdriveServer
+dotnet run
+```
 
-# Where We're at:
-## Server
-- [x] Connect to the cars
-- [x] Read the cars' state
-- [x] Control the cars speed
-- [x] Track Scanning (Now V2 with fallback enhancement)
-- [x] Support for all overdrive tracks
-- [x] Car Tracking (Also with V2 fallback enhancement)
-- [x] Websocket connection (Much faster data transfer, and allows for more data to be sent)
-- [x] Simple graphical web interface
-- [x] Full Light control
-- [x] Race Mode (Full API) support (avalible with latest firmware)
-## Game
-- [x] Procedural track generation (show the real world track in a 3D game environment)
-- [x] Communication with the server (using NativeWebSocket for Unity)
-- [x] Control the cars
-- [ ] Track Effects (3D enhancements of the game world)
-- [x] Modular Game Modes (allowing for easy addition of new game modes)
-- [X] Powerups (Similar to Sonic & Sega All-Stars Racing)
-- [x] AI for cars (Will be improved over time)
-### Gamemodes:
-- [x] Laps Mode (First to complete X laps wins)
-- [x] Time Trial (Standard race, drive a good line and use boost to get the best time)
-- [X] Party Mode (Item boxes, its on the track and its there for your advantage)
-- [X] Hyperdrive (Double speed, no items, first to complete X laps wins, good luck staying on the track)
-- [ ] Cell Deduction (Your battery is dying, keep it topped up by driving over the cells on the track)
-- [ ] Juggernaut (Only the juggernaut can score points, but everyone can attack the juggernaut. first to 5 points wins) 
+Then open **http://localhost:7117** in a browser (Bluetooth must be on for the
+server; use the `-autoconnect` / `-tracking` server flags as desired, but do
+**not** use `-client` — that flag was designed for the Unity client lifecycle).
 
-# Credits:
-The server is using 
-Windows: UWP Bluetooth / InTheHand.BluetoothLE 
-Linux: BlueZ D-Bus API 
-to connect to the Anki Overdrive cars  
-and Fleck for the Websocket server.  
+## Playing
 
-The game is using Unity for the game engine  
-and NativeWebSocket for the Websocket connection.
+1. **Garage** — wake cars (button on the underside; the LED blinks when
+   awake), press *Connect* on each as it appears. Click a car's colored dot to
+   cycle its team color (its engine LED follows). Free-drive with the −/+ speed
+   buttons.
+2. **Scan track** — enter the number of finish lines on your track (usually 1)
+   and press *Scan track*. The car drives itself around and the server learns
+   the layout; the map draws itself as partial scans are published. On success
+   the cars are automatically lined up on the start line.
+3. **Race setup** — pick laps (3/5/10), assign one car as *You* (the rest race
+   as AI), optionally enable battle mode, press *START RACE*.
+4. **Race** — countdown, then:
 
-# Disclaimer:  
-This project is not affiliated with Anki, or new Anki (Digital Dream Labs / DDL) in any way.  
-Use of the Anki Overdrive name is for internet searchability and is not intended to imply any affiliation with Anki or DDL.
+   | key | action |
+   |---|---|
+   | ↑ / ↓ (or W/S) | your speed ±150 mm/s |
+   | ← / → (or A/D) | hop one lane (of the four raceable lanes) |
+   | space | fire — slows the car ahead within range (battle mode) |
+   | esc | end race |
 
-# Server information
-For reasons I cannot disclose, the server (Overdrive Server) that Replay Studios Partydrive connects to not maintined here.  
-versions of OverdriveServer that are avalible both in the releases and with Partydrive builds are from a closed source branch of the server that is not being updated publicly.  
-When I am able to update the server publicly again, The closed source will be merged back into this repository and the server will be updated here as well.  
-[C# Bindings](https://github.com/MasterAirscrachDev/Anki-Partydrive/blob/main/Assets/Scripts/CarData/NetDefinitions.cs) for the server will be available here, so full functionality of the server is still available for use with the game client and for anyone who wants to make their own client.  
-If you have any questions about the Anki Overdrive BLE protocol that are not covered by the Server source [here](https://github.com/MasterAirscrachDev/Anki-Partydrive/tree/main/OverdriveServer) then please reach via email or discord and I will do my best to answer them.
+   AI cars brake into learned curves and rubber-band to keep races close.
+   Laps count at the start line; the results screen ranks finish times.
+
+# Client feature notes
+
+- Track geometry mirrors the server's own grid validation (one cell per piece,
+  quarter-turns at curves), so any track the server validates renders as a
+  closed loop; crisscross and jump ramps get map markers.
+- Live map during scans, trust-aware car dots (delocalized cars show hollow),
+  battery/charging pills, and per-car light control through the same WebSocket
+  API the Unity client used.
+- Known limitation: original Anki *Drive* mats (Oval/Bottleneck/Crossroads)
+  are synthesized by the server as flat segment lists without shape data, so
+  they render schematically. Modular Overdrive tracks (which this fork's
+  author races on) render fully.
+
+# Credits
+
+The server uses:
+- Windows: UWP Bluetooth / InTheHand.BluetoothLE
+- Linux: BlueZ D-Bus API
+- macOS: CoreBluetooth
+- Fleck for the WebSocket server, Newtonsoft.Json / System.Text.Json for payloads.
+
+The 2D web client is plain HTML/Canvas/JS (no frameworks).
+
+# Support the original project
+
+Airscrach has been reverse engineering Anki Overdrive for years, for free. If
+this fork is useful to you, consider supporting upstream:
+[Ko-fi](https://ko-fi.com/masterairscrachdev).
+
+# Disclaimer
+
+This project is not affiliated with Anki, or new Anki (Digital Dream Labs /
+DDL) in any way. Use of the Anki Overdrive name is for internet searchability
+and is not intended to imply any affiliation with Anki or DDL.
+
+Note on the server source: upstream states the maintained server ships from a
+closed-source branch; the public server in this fork is the public source
+(which the 2D client is fully built against). Upstream's note about merging it
+back still applies.
