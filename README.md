@@ -31,18 +31,26 @@ The Unity client (Assets/, Packages/, ProjectSettings/, its generated
 csproj/slnx) was removed in this fork; it is recoverable from git history or
 from upstream if ever needed.
 
-# Running
+# Running — no terminal needed
 
-Requires the .NET 8 SDK (a portable one lives at `../.dotnet/dotnet.exe`
-next to this repo — no system install needed):
+Double-click **`Launch Partydrive.vbs`** (or run `Create Desktop Shortcut.bat`
+once to get a "Partydrive" icon on your Desktop). It starts the server
+hidden, waits until it's up, and opens **http://localhost:7117** in your
+browser. Run it again while running and it just opens the page.
+
+- **`Stop Partydrive.bat`** — stops your on-track cars gracefully (over the
+  WebSocket, so they don't keep driving) and then quits the server.
+- **`launch-server.bat`** — the visible variant of the launcher (shows build/
+  error output) for debugging.
+- `launch-server.ps1` / `stop-server.ps1` — the logic the above call.
+
+Manual path (unchanged):
 
 ```
 cd OverdriveServer
 ../.dotnet/dotnet.exe build OverdriveServer.csproj
 ../.dotnet/dotnet.exe bin/Debug/net8.0-windows10.0.22621.0/OverdriveServer.dll
 ```
-
-(or `dotnet run` if you have a system .NET 8 SDK on PATH.)
 
 Then open **http://localhost:7117** in a browser (Bluetooth must be on for the
 server; use the `-autoconnect` / `-tracking` server flags as desired, but do
